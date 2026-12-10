@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="pl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kompas Rozwoju – Gra o Wizerunku, Motywacji i Wsparciu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js do syntezy dźwięków i muzyki w tle bez zewnętrznych plików -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Niestandardowe animacje i style gry */
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .game-card {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+        .game-card:hover {
+            transform: translateY(-4px);
+        }
+        .btn-game {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-game:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+        .progress-bar-fill {
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 3s infinite ease-in-out;
+        }
+        /* Ukrycie paska przewijania dla czystszego wyglądu zakładek na mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- Pasek Nawigacji Górnej -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo i Tytuł -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-brand-600 to-indigo-600 dark:from-brand-400 dark:to-indigo-400 bg-clip-text text-transparent leading-tight">
+                        Kompas Rozwoju
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Wizerunek • Relacje • Dobrostan • Wiedza</p>
+                </div>
+            </div>
+
+            <!-- Kontrolki Dźwięku, Motywu i Pomocy -->
+            <div class="flex items-center gap-2">
+                <!-- Przycisk Muzyki w tle -->
+                <button id="btn-music" onclick="toggleMusic()" title="Włącz/Wyłącz muzykę relaksacyjną w tle" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-medium">
+                    <span id="icon-music-off">🔇</span>
+                    <span id="icon-music-on" class="hidden text-emerald-500">🎵</span>
+                    <span class="hidden md:inline" id="music-label">Muzyka: WYŁ</span>
+                </button>
+
+                <!-- Przycisk Efektów Dźwiękowych -->
+                <button id="btn-sfx" onclick="toggleSFX()" title="Włącz/Wyłącz efekty dźwiękowe" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-medium">
+                    <span id="icon-sfx">🔊</span>
+                    <span class="hidden md:inline" id="sfx-label">Dźwięki: WŁ</span>
+                </button>
+
+                <!-- Przycisk Trybu Ciemnego -->
+                <button id="btn-theme" onclick="toggleTheme()" title="Przełącz tryb jasny/ciemny" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <span id="theme-icon">🌙</span>
+                </button>
+
+                <!-- Przycisk Szybkiej Pomocy Kryzysowej -->
+                <button onclick="switchTab('support')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                    <span>🆘</span>
+                    <span>Wsparcie 24/7</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pasek Statystyk Gracza (Wskaźniki Życiowe) -->
+        <div class="bg-slate-100/80 dark:bg-slate-900/80 border-t border-slate-200/70 dark:border-slate-800/70 px-4 py-2.5">
+            <div class="max-w-6xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- Statystyka 1: Energia i Dobrostan -->
+                <div class="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-xs">
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">🌿 Dobrostan</span>
+                        <span id="stat-wellbeing-val">50/100</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="stat-wellbeing-bar" class="progress-bar-fill bg-emerald-500 h-full rounded-full" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- Statystyka 2: Marka Osobista i Wizerunek -->
+                <div class="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-xs">
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="flex items-center gap-1 text-sky-600 dark:text-sky-400">✨ Wizerunek i PR</span>
+                        <span id="stat-image-val">40/100</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="stat-image-bar" class="progress-bar-fill bg-sky-500 h-full rounded-full" style="width: 40%"></div>
+                    </div>
+                </div>
+
+                <!-- Statystyka 3: Relacje i Networking -->
+                <div class="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-xs">
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400">🤝 Relacje</span>
+                        <span id="stat-relations-val">45/100</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="stat-relations-bar" class="progress-bar-fill bg-amber-500 h-full rounded-full" style="width: 45%"></div>
+                    </div>
+                </div>
+
+                <!-- Statystyka 4: Kompetencje i Wiedza -->
+                <div class="bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-xs">
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="flex items-center gap-1 text-indigo-600 dark:text-indigo-400">🎓 Kompetencje</span>
+                        <span id="stat-skills-val">35/100</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                        <div id="stat-skills-bar" class="progress-bar-fill bg-indigo-500 h-full rounded-full" style="width: 35%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Główna Nawigacja Modułów -->
+    <nav class="max-w-6xl w-full mx-auto px-4 pt-4">
+        <div class="flex overflow-x-auto no-scrollbar gap-2 pb-2" role="tablist">
+            <button onclick="switchTab('game')" id="tab-game" class="tab-btn active px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition flex items-center gap-2 bg-brand-600 text-white shadow-md">
+                <span>🎮</span> Symulator Decyzji (Gra)
+            </button>
+            <button onclick="switchTab('courses')" id="tab-courses" class="tab-btn px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <span>📚</span> Darmowe Kursy i Dofinansowania
+            </button>
+            <button onclick="switchTab('tests')" id="tab-tests" class="tab-btn px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <span>🧠</span> Autodiagnoza i Testy
+            </button>
+            <button onclick="switchTab('community')" id="tab-community" class="tab-btn px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <span>🌐</span> Grupy, Fora i Mentoring
+            </button>
+            <button onclick="switchTab('support')" id="tab-support" class="tab-btn px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap transition flex items-center gap-2 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700">
+                <span>❤️</span> Wsparcie Psychiczne i Kryzysowe
+            </button>
+        </div>
+    </nav>
+
+    <!-- Główny Obszar Treści -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- ZAKŁADKA 1: GRA SYMULACYJNA (SCENARIUSZE ŻYCIOWE I BIZNESOWE)         -->
+        <!-- ===================================================================== -->
+        <section id="section-game" class="tab-content block">
+            <!-- Baner Powitalny / Wybór Ścieżki -->
+            <div id="game-intro" class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-lg mb-6">
+                <div class="flex flex-col md:flex-row items-center gap-6">
+                    <div class="flex-1">
+                        <span class="inline-block px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-900/50 text-brand-700 dark:text-brand-300 text-xs font-bold mb-3">
+                            EDUKACYJNY SYMULATOR ROZWOJU OSOBISTEGO I ZAWODOWEGO
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold mb-3 text-slate-900 dark:text-white">
+                            Zbuduj swój wizerunek, odzyskaj motywację i rozwijaj relacje
+                        </h2>
+                        <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-5">
+                            Niezależnie od tego, czy jesteś osobą poszukującą pracy, przepracowanym specjalistą, studentem czy seniorem – codzienne decyzje kształtują Twój dobrostan oraz markę osobistą. Wybierz sytuację poniżej, podejmuj decyzje oparte na wiedzy z zakresu psychologii, komunikacji i PR, a po każdej rundzie otrzymasz <strong>informację zwrotną mentora</strong> oraz <strong>linki do darmowych, oficjalnych materiałów</strong>.
+                        </p>
+                        
+                        <!-- Filtr Kategorii Scenariuszy -->
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <button onclick="filterScenarios('all')" class="scenario-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900">Wszystkie wyzwania</button>
+                            <button onclick="filterScenarios('burnout')" class="scenario-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">🔋 Wypalenie i Motywacja</button>
+                            <button onclick="filterScenarios('career')" class="scenario-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">💼 Praca i Wizerunek PR</button>
+                            <button onclick="filterScenarios('relations')" class="scenario-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">👨‍👩‍👧‍👦 Relacje Rodzinne i Biznesowe</button>
+                        </div>
+                    </div>
+
+                    <!-- Karta Postępu Gracza -->
+                    <div class="w-full md:w-72 bg-gradient-to-br from-indigo-600 to-brand-700 rounded-2xl p-5 text-white shadow-md">
+                        <div class="text-xs uppercase tracking-wider opacity-80 font-semibold mb-1">Twój Aktualny Poziom</div>
+                        <div id="player-rank" class="text-xl font-extrabold mb-2">Poszukiwacz Kierunku</div>
+                        <p class="text-xs text-indigo-100 mb-4">Ukończone scenariusze: <strong id="completed-count">0</strong> / <span id="total-scenarios-count">6</span></p>
+                        <button onclick="startRandomScenario()" class="w-full py-2.5 px-4 bg-white text-indigo-700 hover:bg-indigo-50 font-bold rounded-xl text-sm shadow transition btn-game">
+                            🎲 Losuj wyzwanie dnia
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista Kart Scenariuszy do Wyboru -->
+            <div id="scenarios-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Generowane dynamicznie przez JS -->
+            </div>
+
+            <!-- Aktywny Ekran Rozgrywki (Ukryty domyślnie) -->
+            <div id="active-scenario-box" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border-2 border-brand-500/40 shadow-xl">
+                <div class="flex items-center justify-between mb-4">
+                    <span id="active-category-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-brand-100 dark:bg-brand-900 text-brand-700 dark:text-brand-300">Kategoria</span>
+                    <button onclick="closeScenario()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1">
+                        ← Wróć do listy wyzwań
+                    </button>
+                </div>
+
+                <h3 id="active-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mb-3">Tytuł scenariusza</h3>
+                
+                <div class="bg-slate-50 dark:bg-slate-800/70 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700 mb-6">
+                    <p id="active-description" class="text-slate-700 dark:text-slate-200 text-sm sm:text-base leading-relaxed"></p>
+                </div>
+
+                <h4 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Co robisz w tej sytuacji? Wybierz swoją reakcję:</h4>
+                
+                <div id="active-options" class="space-y-3 mb-6">
+                    <!-- Opcje wyboru generowane przez JS -->
+                </div>
+
+                <!-- Panel Informacji Zwrotnej Mentora (po wyborze odpowiedzi) -->
+                <div id="mentor-feedback-box" class="hidden rounded-2xl p-5 sm:p-6 bg-gradient-to-r from-slate-100 to-brand-50/60 dark:from-slate-800 dark:to-slate-800/90 border border-brand-200 dark:border-slate-700">
+                    <div class="flex items-start gap-3 mb-3">
+                        <div class="text-2xl">🧭</div>
+                        <div>
+                            <h4 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white" id="feedback-headline">Analiza Mentora i Specjalisty PR</h4>
+                            <p id="feedback-text" class="text-sm text-slate-700 dark:text-slate-300 mt-1 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- Zmiana statystyk -->
+                    <div id="feedback-stats-delta" class="flex flex-wrap gap-2 my-3"></div>
+
+                    <!-- Zweryfikowane źródło edukacyjne powiązane ze scenariuszem -->
+                    <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
+                        <div class="text-xs font-bold uppercase text-brand-700 dark:text-brand-400 mb-1">📚 Oficjalne materiały i publikacje do pogłębienia tematu:</div>
+                        <div id="feedback-resources" class="space-y-2 mt-2"></div>
+                    </div>
+
+                    <div class="mt-5 flex justify-end">
+                        <button onclick="closeScenario()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm btn-game">
+                            Kontynuuj rozwój →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ZAKŁADKA 2: DARMOWE KURSY, DOFINANSOWANIA I PUBLIKACJE MINISTERSTW    -->
+        <!-- ===================================================================== -->
+        <section id="section-courses" class="tab-content hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-md mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">🎓 Zweryfikowane Darmowe Kursy, Dofinansowania i Publikacje</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+                    Poniżej znajduje się zestawienie wyłącznie oficjalnych, państwowych, unijnych oraz renomowanych instytucji edukacyjnych w Polsce, oferujących bezpłatne szkolenia, podnoszenie kompetencji, dotacje oraz darmowe publikacje PDF.
+                </p>
+
+                <!-- Wyszukiwarka i filtry zasobów -->
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <input type="text" id="resource-search" onkeyup="filterResources()" placeholder="Szukaj np. kursy IT, dotacje na firmę, PDF, ZUS, PARP..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <select id="resource-category-filter" onchange="filterResources()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium">
+                        <option value="all">Wszystkie kategorie</option>
+                        <option value="kursy">Darmowe Kursy i E-learning</option>
+                        <option value="dofinansowania">Dofinansowania i Praca</option>
+                        <option value="publikacje">Darmowe Publikacje i Raporty</option>
+                    </select>
+                </div>
+
+                <div id="resources-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Wypełniane przez JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ZAKŁADKA 3: TESTY OSOBOWOŚCI, WYPALENIA I AUTODIAGNOZA                -->
+        <!-- ===================================================================== -->
+        <section id="section-tests" class="tab-content hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-md mb-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mb-1">🧠 Autodiagnoza: Poziom Energii, Motywacji i Komunikacji</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-300">
+                            Krótki kwestionariusz edukacyjny pomagający ocenić Twoje obecne zasoby psychiczne i kompetencje społeczne (nie zastępuje diagnozy lekarskiej).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Interaktywny Mini-Test w Grze -->
+                <div id="quiz-container" class="bg-slate-50 dark:bg-slate-800/60 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 mb-8">
+                    <div id="quiz-questions">
+                        <!-- Pytania generowane przez JS -->
+                    </div>
+                    <button onclick="evaluateSelfTest()" class="mt-4 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm btn-game">
+                        Sprawdź swój wynik i odbierz rekomendacje
+                    </button>
+
+                    <div id="quiz-result" class="hidden mt-6 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800">
+                        <h3 id="quiz-result-title" class="text-lg font-bold text-indigo-700 dark:text-indigo-400 mb-2"></h3>
+                        <p id="quiz-result-desc" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-3"></p>
+                        <div id="quiz-result-tips" class="text-xs bg-indigo-50 dark:bg-indigo-950/50 p-3 rounded-xl text-slate-700 dark:text-slate-300"></div>
+                    </div>
+                </div>
+
+                <!-- Linki do oficjalnych narzędzi diagnostycznych i testów -->
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-3">📋 Oficjalne Narzędzia Diagnostyczne i Kwestionariusze Zawodowe</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40">
+                        <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">MINISTERSTWO RODZINY, PRACY I POLITYKI SPOŁECZNEJ</span>
+                        <h4 class="font-bold text-base mt-1 mb-1">Narzędzie Badania Kompetencji (NBK) – Wortale PSZ</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Bezpłatne narzędzie Publicznych Służb Zatrudnienia do badania zainteresowań zawodowych, predyspozycji i kompetencji.</p>
+                        <a href="https://psz.praca.gov.pl/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Przejdź do portalu Publicznych Służb Zatrudnienia (psz.praca.gov.pl) ↗
+                        </a>
+                    </div>
+
+                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40">
+                        <span class="text-xs font-bold text-sky-600 dark:text-sky-400">INSTYTUT BADAŃ EDUKACYJNYCH (IBE)</span>
+                        <h4 class="font-bold text-base mt-1 mb-1">Moje Portfolio i Zintegrowany System Kwalifikacji</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Bezpłatna aplikacja i baza kwalifikacji pozwalająca udokumentować swoje umiejętności zdobyte poza szkołą i pracą.</p>
+                        <a href="https://kwalifikacje.gov.pl/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Odwiedź Zintegrowany System Kwalifikacji (kwalifikacje.gov.pl) ↗
+                        </a>
+                    </div>
+
+                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40">
+                        <span class="text-xs font-bold text-amber-600 dark:text-amber-400">KOMISJA EUROPEJSKA</span>
+                        <h4 class="font-bold text-base mt-1 mb-1">Europass – Test Umiejętności Cyfrowych i Kreator CV</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Oficjalne europejskie narzędzie do samooceny kompetencji cyfrowych oraz budowania profesjonalnego wizerunku zawodowego.</p>
+                        <a href="https://europa.eu/europass/pl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Otwórz Europass Polska (europa.eu/europass/pl) ↗
+                        </a>
+                    </div>
+
+                    <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40">
+                        <span class="text-xs font-bold text-rose-600 dark:text-rose-400">CENTRALNY INSTYTUT OCHRONY PRACY (CIOP-PIB)</span>
+                        <h4 class="font-bold text-base mt-1 mb-1">Materiały o Stresie Zawodowym i Wypaleniu</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Naukowe publikacje, poradniki i wytyczne dotyczące profilaktyki stresu psychospołecznego w miejscu pracy.</p>
+                        <a href="https://www.ciop.pl/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Przejdź do CIOP-PIB (ciop.pl) ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ZAKŁADKA 4: GRUPY, FORA DYSKUSYJNE, MENTORING I NETWORKING            -->
+        <!-- ===================================================================== -->
+        <section id="section-community" class="tab-content hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-md mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white mb-2">🌐 Społeczności, Mentoring, Wolontariat i Budowanie Relacji</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-300 mb-5">
+                    Budowanie relacji międzyludzkich i zawodowych wymaga bezpiecznej przestrzeni. Poniżej znajdziesz sprawdzone instytucje, programy mentoringowe, portale wolontariatu oraz organizacje pozarządowe, dzięki którym poznasz wartościowych ludzi.
+                </p>
+
+                <!-- Transparentna informacja o forach dyskusyjnych -->
+                <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 mb-6 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                    <strong>ℹ️ Wskazówka eksperta ds. bezpieczeństwa w sieci:</strong> Zamiast przypadkowych, anonimowych forów internetowych (gdzie łatwo o dezinformację), zalecamy korzystanie z moderowanych grup wsparcia prowadzonych przez fundacje, stowarzyszenia oraz oficjalne portale edukacyjne i zawodowe.
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Karta 1 -->
+                    <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="px-2.5 py-1 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold">Baza NGO i Grup Lokalnych</span>
+                            <span class="text-lg">🤝</span>
+                        </div>
+                        <h3 class="font-bold text-base mb-1">Portal Organizacji Pozarządowych – ngo.pl</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Największa w Polsce wyszukiwarka fundacji, stowarzyszeń, grup samopomocowych, kół zainteresowań i lokalnych inicjatyw społecznych w Twoim mieście.</p>
+                        <a href="https://spis.ngo.pl/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Wyszukaj organizację lub grupę w swoim regionie (spis.ngo.pl) ↗
+                        </a>
+                    </div>
+
+                    <!-- Karta 2 -->
+                    <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">Wolontariat i Relacje</span>
+                            <span class="text-lg">🌱</span>
+                        </div>
+                        <h3 class="font-bold text-base mb-1">Korpus Solidarności – Narodowy Instytut Wolności</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Program wspierający rozwój wolontariatu długoterminowego. Świetny sposób na przełamanie samotności, zdobycie doświadczenia i nawiązanie przyjaźni.</p>
+                        <a href="https://www.korpussolidarnosci.gov.pl/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Dołącz do wolontariatu (korpussolidarnosci.gov.pl) ↗
+                        </a>
+                    </div>
+
+                    <!-- Karta 3 -->
+                    <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="px-2.5 py-1 rounded-md bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-xs font-bold">Mentoring i Biznes</span>
+                            <span class="text-lg">🚀</span>
+                        </div>
+                        <h3 class="font-bold text-base mb-1">Akademia PARP – Kursy z Komunikacji, PR i Zarządzania</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Bezpłatne szkolenia e-learningowe Polskiej Agencji Rozwoju Przedsiębiorczości z zakresu negocjacji, marketingu, budowania zespołu i relacji z klientem.</p>
+                        <a href="https://akademia.parp.gov.pl/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Zapisz się na bezpłatne kursy (akademia.parp.gov.pl) ↗
+                        </a>
+                    </div>
+
+                    <!-- Karta 4 -->
+                    <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="px-2.5 py-1 rounded-md bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 text-xs font-bold">Networking Zawodowy</span>
+                            <span class="text-lg">💼</span>
+                        </div>
+                        <h3 class="font-bold text-base mb-1">LinkedIn – Profesjonalne Grupy Branżowe i Mentoring</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">Największa sieć kontaktów zawodowych. Buduj swój profesjonalny wizerunek, dołączaj do grup dyskusyjnych swojej branży i nawiązuj relacje z mentorami.</p>
+                        <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                            Przejdź do LinkedIn (linkedin.com) ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ZAKŁADKA 5: WSPARCIE PSYCHICZNE I TELEFONY ZAUFANIA (ZWERYFIKOWANE)   -->
+        <!-- ===================================================================== -->
+        <section id="section-support" class="tab-content hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-md mb-6">
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="text-3xl">❤️</span>
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Bezpłatne Wsparcie Psychiczne i Pomoc Kryzysowa</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-300">Nie musisz radzić sobie ze wszystkim w samotności. Poniższe numery i instytucje działają bezpłatnie i anonimowo.</p>
+                    </div>
+                </div>
+
+                <!-- Siatka Zweryfikowanych Telefonów Wsparcia -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+                    <!-- Centrum Wsparcia -->
+                    <div class="p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-rose-600 text-white text-xs font-bold mb-2">24/7 • BEZPŁATNIE • DLA DOROSŁYCH</span>
+                        <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">800 70 2222 – Centrum Wsparcia dla Osób Dorosłych w Kryzysie Psychicznym</h3>
+                        <p class="text-xs text-slate-700 dark:text-slate-300 mt-1 mb-3">Prowadzone przez Fundację ITAKA na zlecenie Ministerstwa Zdrowia. Dyżurują psycholodzy, psychiatrzy, prawnicy i pracownicy socjalni.</p>
+                        <a href="https://centrumwsparcia.pl/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-rose-700 dark:text-rose-400 hover:underline">
+                            Strona oficjalna i czat: centrumwsparcia.pl ↗
+                        </a>
+                    </div>
+
+                    <!-- Telefon Zaufania dla Dzieci i Młodzieży -->
+                    <div class="p-5 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-sky-600 text-white text-xs font-bold mb-2">24/7 • BEZPŁATNIE • DZIECI I MŁODZIEŻ</span>
+                        <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">116 111 – Telefon Zaufania dla Dzieci i Młodzieży</h3>
+                        <p class="text-xs text-slate-700 dark:text-slate-300 mt-1 mb-3">Prowadzony przez Fundację Dajemy Dzieciom Siłę. Anonimowe i bezpłatne wsparcie telefoniczne oraz online dla młodych osób.</p>
+                        <a href="https://116111.pl/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-sky-700 dark:text-sky-400 hover:underline">
+                            Strona oficjalna: 116111.pl ↗
+                        </a>
+                    </div>
+
+                    <!-- Kryzysowy Telefon Zaufania 116 123 -->
+                    <div class="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold mb-2">24/7 • BEZPŁATNIE • WSPARCIE EMOCJONALNE</span>
+                        <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">116 123 – Kryzysowy Telefon Zaufania (IPZ PTP)</h3>
+                        <p class="text-xs text-slate-700 dark:text-slate-300 mt-1 mb-3">Ogólnopolska poradnia telefoniczna dla osób przeżywających kryzys emocjonalny, samotność, żałobę lub trudności życiowe.</p>
+                        <a href="https://116sos.pl/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">
+                            Strona oficjalna: 116sos.pl ↗
+                        </a>
+                    </div>
+
+                    <!-- Niebieska Linia -->
+                    <div class="p-5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-indigo-600 text-white text-xs font-bold mb-2">24/7 • BEZPŁATNIE • PRZEMOC W RODZINIE</span>
+                        <h3 class="font-extrabold text-lg text-slate-900 dark:text-white">800 120 002 – Ogólnopolskie Pogotowie „Niebieska Linia”</h3>
+                        <p class="text-xs text-slate-700 dark:text-slate-300 mt-1 mb-3">Pomoc psychologiczna i prawna dla osób doznających przemocy domowej oraz świadków przemocy.</p>
+                        <a href="https://www.niebieskalinia.info/" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-indigo-700 dark:text-indigo-400 hover:underline">
+                            Strona oficjalna: niebieskalinia.info ↗
+                        </a>
+                    </div>
+                </div>
+
+                <!-- NFZ - Centra Zdrowia Psychicznego -->
+                <div class="p-5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <h3 class="font-bold text-base text-slate-900 dark:text-white mb-1">🏥 Bezpłatna pomoc psychologa i psychiatry na NFZ (bez skierowania)</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-3">
+                        W Centrach Zdrowia Psychicznego (CZP) w całej Polsce możesz uzyskać bezpłatną pomoc psychologa, psychoterapeuty lub psychiatry w ramach NFZ bez konieczności posiadania skierowania i wcześniejszego umawiania się w nagłych przypadkach.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <a href="https://czp.org.pl/" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">
+                            Mapa Centrów Zdrowia Psychicznego (czp.org.pl) ↗
+                        </a>
+                        <a href="https://pacjent.gov.pl/aktualnosc/jak-dbac-o-zdrowie-psychiczne" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 text-slate-800 dark:text-white border border-slate-300 dark:border-slate-600 text-xs font-bold transition">
+                            Poradnik Ministerstwa Zdrowia (pacjent.gov.pl) ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Stopka z Informacjami o Autorze i Transparentności Danych -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <div>
+                <p class="font-semibold text-slate-700 dark:text-slate-200">
+                    Kompas Rozwoju – Gra Edukacyjna, Motywacyjna i Wizerunkowa
+                </p>
+                <p class="mt-0.5">
+                    Wszystkie odnośniki prowadzą do oficjalnych, zweryfikowanych instytucji państwowych, unijnych i organizacji pożytku publicznego.
+                </p>
+            </div>
+            <div class="flex items-center gap-3 bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <span>👨‍💻 Autor projektu:</span>
+                <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                    Damian Kita (linktr.ee/kitadamian) ↗
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Powiadomień (zamiast alert()) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl transform transition-all">
+            <h3 id="modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white mb-2">Komunikat</h3>
+            <p id="modal-body" class="text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed"></p>
+            <div class="flex justify-end">
+                <button onclick="closeModal()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm">
+                    Rozumiem
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logika Gry, Dźwięku i Bazy Wiedzy -->
+    <script>
+        // =========================================================================
+        // 1. STAN GRY I STATYSTYKI
+        // =========================================================================
+        const gameState = {
+            wellbeing: 50,
+            image: 40,
+            relations: 45,
+            skills: 35,
+            completedScenarios: [],
+            sfxEnabled: true,
+            musicEnabled: false,
+            darkMode: false
+        };
+
+        // =========================================================================
+        // 2. BAZA SCENARIUSZY EDUKACYJNYCH (WIZERUNEK, RELACJE, MOTYWACJA)
+        // =========================================================================
+        const scenariosData = [
+            {
+                id: 'scen_1',
+                category: 'burnout',
+                categoryLabel: '🔋 Wypalenie i Motywacja',
+                title: 'Przepracowanie i spadek energii życiowej',
+                shortDesc: 'Od kilku miesięcy pracujesz ponad siły. Czujesz chroniczne zmęczenie, brak motywacji i trudność ze snem.',
+                description: 'Od kilku miesięcy bierzesz na siebie dodatkowe obowiązki, bo boisz się odmówić. Rano budzisz się bez energii, a zadania, które kiedyś sprawiały Ci satysfakcję, dziś wywołują irytację. Bliscy zauważają, że stałeś/aś się wycofany/a. Jak reagujesz?',
+                options: [
+                    {
+                        text: 'Zaciskam zęby, piję kolejną kawę i biorę nadgodziny, żeby udowodnić swoją wartość.',
+                        feedback: 'To typowa pułapka nadkompensacji. Ignorowanie sygnałów organizmu prowadzi do głębokiego wypalenia zawodowego, spadku efektywności i pogorszenia wizerunku (zmęczony pracownik popełnia więcej błędów).',
+                        delta: { wellbeing: -15, image: -5, relations: -10, skills: 0 },
+                        resources: [
+                            { name: 'CIOP-PIB: Stres w pracy i profilaktyka wypalenia zawodowego', url: 'https://www.ciop.pl/' },
+                            { name: 'Pacjent.gov.pl: Jak dbać o zdrowie psychiczne', url: 'https://pacjent.gov.pl/aktualnosc/jak-dbac-o-zdrowie-psychiczne' }
+                        ]
+                    },
+                    {
+                        text: 'Zatrzymuję się, robię audyt swoich granic, rozmawiam szczerze z przełożonym o priorytetach i planuję odpoczynek.',
+                        feedback: 'Doskonała decyzja! W dojrzałym zarządzaniu sobą i marką osobistą asertywność oraz higiena psychiczna są fundamentem. Profesjonalna rozmowa o priorytetach buduje szacunek, a regeneracja przywraca motywację.',
+                        delta: { wellbeing: +20, image: +10, relations: +10, skills: +10 },
+                        resources: [
+                            { name: 'Akademia PARP: Zarządzanie sobą w czasie i radzenie sobie ze stresem', url: 'https://akademia.parp.gov.pl/' },
+                            { name: 'Centrum Wsparcia 800 70 2222 (bezpłatne konsultacje psychologiczne)', url: 'https://centrumwsparcia.pl/' }
+                        ]
+                    },
+                    {
+                        text: 'Zamykam się w sobie i przestaję odbierać telefony od rodziny oraz współpracowników bez słowa wyjaśnienia.',
+                        feedback: 'Wycofanie bez komunikacji rodzi domysły i niszczy zaufanie zarówno w domu, jak i w pracy. Masz prawo do odpoczynku, ale warto zakomunikować bliskim: „Potrzebuję teraz chwili dla siebie”.',
+                        delta: { wellbeing: -5, image: -15, relations: -15, skills: 0 },
+                        resources: [
+                            { name: '116 123 – Kryzysowy Telefon Zaufania (wsparcie emocjonalne)', url: 'https://116sos.pl/' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'scen_2',
+                category: 'career',
+                categoryLabel: '💼 Praca i Wizerunek PR',
+                title: 'Poszukiwanie pracy po dłuższej przerwie',
+                shortDesc: 'Szukasz zatrudnienia lub chcesz zmienić branżę, ale obawiasz się luki w CV i braku aktualnych kwalifikacji.',
+                description: 'Jesteś osobą bezrobotną lub wracasz na rynek pracy po przerwie. Przeglądasz ogłoszenia, ale wiele wymagań wydaje się przytłaczających. Czujesz, że Twoja pewność siebie spada. Jaki krok podejmujesz w pierwszej kolejności?',
+                options: [
+                    {
+                        text: 'Wysyłam jedno ogólne CV na setki ogłoszeń bez czytania wymagań i czekam, aż ktoś zadzwoni.',
+                        feedback: 'Masowe wysyłanie niedopasowanego CV szybko prowadzi do frustracji z powodu braku odpowiedzi. W PR i rekrutacji kluczowe jest dopasowanie komunikatu do odbiorcy.',
+                        delta: { wellbeing: -10, image: -5, relations: 0, skills: 0 },
+                        resources: [
+                            { name: 'Europass: Bezpłatny kreator nowoczesnego CV i listu motywacyjnego', url: 'https://europa.eu/europass/pl' }
+                        ]
+                    },
+                    {
+                        text: 'Korzystam z darmowych kursów (PARP, Urząd Pracy), aktualizuję profil zawodowy i umawiam się na bezpłatne doradztwo zawodowe.',
+                        feedback: 'Strategiczne podejście! Aktywne podnoszenie kompetencji oraz korzystanie z publicznych służb zatrudnienia i szkoleń buduje wizerunek osoby zmotywowanej i otwartej na rozwój.',
+                        delta: { wellbeing: +15, image: +20, relations: +10, skills: +20 },
+                        resources: [
+                            { name: 'Wortal Publicznych Służb Zatrudnienia (oferty, szkolenia, dotacje)', url: 'https://psz.praca.gov.pl/' },
+                            { name: 'Baza Usług Rozwojowych (dofinansowane szkolenia i kursy)', url: 'https://uslugirozwojowe.parp.gov.pl/' }
+                        ]
+                    },
+                    {
+                        text: 'Rezygnuję z szukania, uznając, że w moim wieku lub sytuacji nie mam już szans na dobrą pracę.',
+                        feedback: 'To tzw. wyuczona bezradność. Rynek pracy ceni doświadczenie życiowe, rzetelność i kompetencje miękkie. Warto skorzystać ze wsparcia doradcy lub mentora, aby odkryć swoje mocne strony.',
+                        delta: { wellbeing: -15, image: -10, relations: -5, skills: 0 },
+                        resources: [
+                            { name: 'Zintegrowany System Kwalifikacji – Moje Portfolio', url: 'https://kwalifikacje.gov.pl/' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'scen_3',
+                category: 'relations',
+                categoryLabel: '👨‍👩‍👧‍👦 Relacje Rodzinne i Biznesowe',
+                title: 'Konflikt i brak zrozumienia w relacji bliskiej lub zespołowej',
+                shortDesc: 'Ważna rozmowa w rodzinie lub z partnerem biznesowym przeradza się w wzajemne oskarżenia.',
+                description: 'Podczas rozmowy o wspólnych planach druga strona podnosi głos i zarzuca Ci brak zaangażowania. Czujesz narastającą złość i chęć odwetu. Jak prowadzisz tę komunikację, aby zadbać o relację i swój wizerunek?',
+                options: [
+                    {
+                        text: 'Stosuję komunikat „JA” (Fakty – Emocje – Potrzeby), słucham aktywnie i proponuję spokojne wypracowanie rozwiązania.',
+                        feedback: 'Mistrzostwo komunikacji! Zamiast atakować („Ty zawsze...”), mówisz o swoich odczuciach i faktach. Buduje to dojrzały wizerunek osoby opanowanej, empatycznej i nastawionej na współpracę.',
+                        delta: { wellbeing: +10, image: +15, relations: +25, skills: +10 },
+                        resources: [
+                            { name: 'Akademia PARP: Komunikacja interpersonalna i rozwiązywanie konfliktów', url: 'https://akademia.parp.gov.pl/' }
+                        ]
+                    },
+                    {
+                        text: 'Wypominam wszystkie błędy drugiej strony z ostatnich dwóch lat, żeby wygrać kłótnię.',
+                        feedback: 'Wygrywając kłótnię w ten sposób, przegrywasz relację. Eskalacja emocji niszczy poczucie bezpieczeństwa i autorytet.',
+                        delta: { wellbeing: -10, image: -15, relations: -20, skills: 0 },
+                        resources: [
+                            { name: 'Niebieska Linia – materiały o komunikacji bez przemocy i wsparciu rodziny', url: 'https://www.niebieskalinia.info/' }
+                        ]
+                    },
+                    {
+                        text: 'Zgadzam się na wszystko wbrew sobie, żeby tylko mieć święty spokój, ale w środku duszę urazę.',
+                        feedback: 'Uległość kosztem własnych granic prowadzi do cichej frustracji i wypalenia w relacji. Zdrowy wizerunek opiera się na wzajemnym szacunku, a nie na poświęcaniu siebie.',
+                        delta: { wellbeing: -10, image: -5, relations: -5, skills: 0 },
+                        resources: [
+                            { name: 'NAVIGATOR – Baza wiedzy o zdrowiu psychicznym i relacjach', url: 'https://pacjent.gov.pl/' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'scen_4',
+                category: 'career',
+                categoryLabel: '💼 Praca i Wizerunek PR',
+                title: 'Budowanie wizerunku eksperta i networking od zera',
+                shortDesc: 'Chcesz nawiązać wartościowe kontakty biznesowe lub zawodowe, ale nie wiesz, jak zacząć bez nachalności.',
+                description: 'Bierzesz udział w bezpłatnym webinarze, lokalnym spotkaniu przedsiębiorców lub dołączasz do grupy branżowej online. Chcesz, aby ludzie zapamiętali Cię jako osobę profesjonalną i godną zaufania. Co robisz?',
+                options: [
+                    {
+                        text: 'Wysyłam wszystkim uczestnikom automatyczną wiadomość z ofertą sprzedaży lub prośbą o pracę.',
+                        feedback: 'To tzw. „cold spam”. W marketingu i PR takie działanie natychmiast buduje wizerunek osoby nachalnej i obniża zaufanie.',
+                        delta: { wellbeing: 0, image: -15, relations: -10, skills: 0 },
+                        resources: [
+                            { name: 'PARP: Etyka w biznesie i budowanie relacji z klientem', url: 'https://www.parp.gov.pl/' }
+                        ]
+                    },
+                    {
+                        text: 'Słucham uważnie, zadaję merytoryczne pytanie, dzielę się swoją wiedzą i nawiązuję kontakt odnosząc się do konkretnego tematu rozmowy.',
+                        feedback: 'Złota zasada networkingu: najpierw daj wartość i okaż autentyczne zainteresowanie drugim człowiekiem. Tak rodzą się trwałe relacje biznesowe i mentoringowe.',
+                        delta: { wellbeing: +10, image: +20, relations: +20, skills: +15 },
+                        resources: [
+                            { name: 'LinkedIn – Profesjonalna sieć kontaktów zawodowych', url: 'https://www.linkedin.com/' },
+                            { name: 'Portal Organizacji Pozarządowych – wydarzenia i sieciowanie', url: 'https://www.ngo.pl/' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'scen_5',
+                category: 'burnout',
+                categoryLabel: '🔋 Wypalenie i Motywacja',
+                title: 'Samotność i brak wsparcia w trudnym momencie życia',
+                shortDesc: 'Czujesz, że nikt wokół nie rozumie Twoich problemów, a codzienne obowiązki Cię przerastają.',
+                description: 'Przechodzisz przez trudniejszy okres (utrata pracy, kryzys rodzinny, spadek nastroju). Masz wrażenie, że proszenie o pomoc to oznaka słabości. Jaka decyzja będzie dla Ciebie najbardziej wspierająca?',
+                options: [
+                    {
+                        text: 'Korzystam z bezpłatnego wsparcia specjalistów (np. Centrum Wsparcia 800 70 2222 lub CZP NFZ) i szukam lokalnej grupy wsparcia.',
+                        feedback: 'Proszenie o pomoc to akt ogromnej odwagi i dojrzałości! Specjaliści pomogą Ci uporządkować emocje i zaplanować kolejne kroki bez oceniania.',
+                        delta: { wellbeing: +25, image: +5, relations: +15, skills: +10 },
+                        resources: [
+                            { name: 'Centrum Wsparcia dla Osób Dorosłych w Kryzysie Psychicznym (800 70 2222)', url: 'https://centrumwsparcia.pl/' },
+                            { name: 'Mapa Centrów Zdrowia Psychicznego NFZ (bez skierowania)', url: 'https://czp.org.pl/' }
+                        ]
+                    },
+                    {
+                        text: 'Uznaję, że muszę sobie poradzić sam/a, nawet jeśli trwa to latami i niszczy moje zdrowie.',
+                        feedback: 'Człowiek jest istotą społeczną. Izolacja pogłębia kryzys. Skorzystanie z bezpłatnej konsultacji nie zobowiązuje do niczego, a może odmienić Twoją perspektywę.',
+                        delta: { wellbeing: -15, image: 0, relations: -10, skills: 0 },
+                        resources: [
+                            { name: '116 123 – Kryzysowy Telefon Zaufania', url: 'https://116sos.pl/' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'scen_6',
+                category: 'career',
+                categoryLabel: '💼 Praca i Wizerunek PR',
+                title: 'Pomysł na własną działalność lub projekt społeczny',
+                shortDesc: 'Masz pomysł na mały biznes lub inicjatywę lokalną, ale brakuje Ci kapitału i wiedzy formalnej.',
+                description: 'Od dawna myślisz o założeniu własnej mikrofirmy lub stowarzyszenia, ale boisz się biurokracji i braku środków finansowych na start. Gdzie szukasz wiarygodnych informacji i dofinansowań?',
+                options: [
+                    {
+                        text: 'Sprawdzam oficjalne dotacje z Urzędu Pracy, fundusze unijne (PARP) oraz bezpłatne konsultacje na portalu Biznes.gov.pl.',
+                        feedback: 'Świetny ruch! W Polsce istnieje wiele legalnych, bezzwrotnych form wsparcia na start działalności oraz darmowe kursy z pisania biznesplanu.',
+                        delta: { wellbeing: +10, image: +15, relations: +10, skills: +25 },
+                        resources: [
+                            { name: 'Biznes.gov.pl – Oficjalny serwis informacyjno-usługowy dla przedsiębiorców', url: 'https://www.biznes.gov.pl/' },
+                            { name: 'Fundusze Europejskie – Wyszukiwarka dotacji i dofinansowań', url: 'https://www.funduszeeuropejskie.gov.pl/' }
+                        ]
+                    },
+                    {
+                        text: 'Kupuję drogi „kurs szybkiego bogacenia się” z reklamy w mediach społecznościowych bez sprawdzania opinii.',
+                        feedback: 'Uwaga na tzw. „fałszywych guru”! Zanim wydasz pieniądze na komercyjne szkolenia, zawsze sprawdź darmowe, certyfikowane źródła państwowe i instytucjonalne.',
+                        delta: { wellbeing: -10, image: -10, relations: 0, skills: -5 },
+                        resources: [
+                            { name: 'UOKiK – Jak rozpoznać nieuczciwe praktyki rynkowe', url: 'https://uokik.gov.pl/' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 3. BAZA ZWERYFIKOWANYCH DARMOWYCH KURSÓW, DOTACJI I PUBLIKACJI
+        // =========================================================================
+        const officialResourcesData = [
+            {
+                title: 'Akademia PARP – Bezpłatne kursy biznesowe i rozwojowe',
+                org: 'Polska Agencja Rozwoju Przedsiębiorczości (PARP)',
+                category: 'kursy',
+                desc: 'Kilkadziesiąt darmowych kursów e-learningowych z certyfikatem: marketing, PR, komunikacja, zarządzanie, finanse, kompetencje miękkie.',
+                url: 'https://akademia.parp.gov.pl/'
+            },
+            {
+                title: 'NAVIGATOR i Zintegrowana Platforma Edukacyjna (ZPE)',
+                org: 'Ministerstwo Edukacji Narodowej (MEN)',
+                category: 'kursy',
+                desc: 'Ogromna baza darmowych e-materiałów dydaktycznych, wykładów i lekcji z różnych dziedzin dla uczniów, dorosłych i nauczycieli.',
+                url: 'https://zpe.gov.pl/'
+            },
+            {
+                title: 'Baza Usług Rozwojowych (BUR) – Dofinansowania do szkoleń',
+                org: 'PARP / Fundusze Europejskie',
+                category: 'dofinansowania',
+                desc: 'Oficjalny rejestr szkoleń, studiów podyplomowych i doradztwa, na które możesz uzyskać nawet 80-100% dofinansowania ze środków UE.',
+                url: 'https://uslugirozwojowe.parp.gov.pl/'
+            },
+            {
+                title: 'Wortal Publicznych Służb Zatrudnienia (Dotacje i Praca)',
+                org: 'Ministerstwo Rodziny, Pracy i Polityki Społecznej',
+                category: 'dofinansowania',
+                desc: 'Informacje o bezzwrotnych dotacjach na założenie firmy z Urzędu Pracy, bonach szkoleniowych, stażach i ofertach pracy.',
+                url: 'https://psz.praca.gov.pl/'
+            },
+            {
+                title: 'Portal Funduszy Europejskich – Wyszukiwarka Dotacji',
+                org: 'Ministerstwo Funduszy i Polityki Regionalnej',
+                category: 'dofinansowania',
+                desc: 'Oficjalny portal z aktualnymi naborami wniosków o dofinansowanie projektów edukacyjnych, społecznych i biznesowych.',
+                url: 'https://www.funduszeeuropejskie.gov.pl/'
+            },
+            {
+                title: 'Publikacje i Raporty Naukowe CIOP-PIB (PDF)',
+                org: 'Centralny Instytut Ochrony Pracy – Państwowy Instytut Badawczy',
+                category: 'publikacje',
+                desc: 'Darmowe poradniki i opracowania naukowe o ergonomii, radzeniu sobie ze stresem zawodowym, wypaleniu i bezpieczeństwie pracy.',
+                url: 'https://www.ciop.pl/'
+            },
+            {
+                title: 'Biblioteka Publikacji i Raportów PARP (Darmowe e-booki)',
+                org: 'Polska Agencja Rozwoju Przedsiębiorczości',
+                category: 'publikacje',
+                desc: 'Bezpłatne raporty rynkowe, podręczniki o budowaniu marki, innowacjach, kompetencjach przyszłości i zarządzaniu.',
+                url: 'https://www.parp.gov.pl/component/publications/publications'
+            },
+            {
+                title: 'Kursy Kompetencji Cyfrowych – OSE IT Szkoła',
+                org: 'NASK – Państwowy Instytut Badawczy',
+                category: 'kursy',
+                desc: 'Bezpłatne kursy e-learningowe z zakresu cyberbezpieczeństwa, higieny cyfrowej, programowania i nowoczesnych technologii.',
+                url: 'https://it-szkola.edu.pl/'
+            }
+        ];
+
+        // =========================================================================
+        // 4. PYTANIA DO AUTODIAGNOZY W ZAKŁADCE TESTY
+        // =========================================================================
+        const selfTestQuestions = [
+            {
+                q: '1. Jak często w ciągu ostatnich 2 tygodni czułeś/aś brak energii lub zniechęcenie do codziennych obowiązków?',
+                options: [
+                    { text: 'Rzadko lub wcale – mam stabilny poziom energii', score: 3 },
+                    { text: 'Kilka razy – zdarzają mi się gorsze dni', score: 2 },
+                    { text: 'Prawie codziennie – czuję się przytłoczony/a', score: 1 }
+                ]
+            },
+            {
+                q: '2. Jak oceniasz swoją łatwość w nawiązywaniu kontaktów i proszeniu o wsparcie lub radę?',
+                options: [
+                    { text: 'Rozmawiam otwarcie i potrafię prosić o pomoc', score: 3 },
+                    { text: 'Czasem mam opory, ale staram się przełamywać', score: 2 },
+                    { text: 'Unikam kontaktów i zamykam się ze swoimi problemami', score: 1 }
+                ]
+            },
+            {
+                q: '3. Czy podejmujesz obecnie działania rozwijające Twoje kompetencje lub wizerunek zawodowy?',
+                options: [
+                    { text: 'Tak, regularnie uczę się nowych rzeczy lub aktualizuję wiedzę', score: 3 },
+                    { text: 'Chciałbym/chciałabym zacząć, ale brakuje mi planu', score: 2 },
+                    { text: 'Nie, obecnie nie mam na to siły ani motywacji', score: 1 }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 5. SYNTETYZATOR AUDIO (TONE.JS) – MUZYKA RELAKSACYJNA I EFEKTY DŹWIĘKOWE
+        // =========================================================================
+        let ambientLoop = null;
+        let ambientSynth = null;
+        let sfxSynth = null;
+
+        function initAudio() {
+            if (!sfxSynth) {
+                sfxSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.02, decay: 0.2, sustain: 0.1, release: 0.5 }
+                }).toDestination();
+                sfxSynth.volume.value = -10;
+            }
+            if (!ambientSynth) {
+                ambientSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 1.5, decay: 1.0, sustain: 0.6, release: 2.5 }
+                }).toDestination();
+                ambientSynth.volume.value = -22;
+
+                const chords = [
+                    ['C4', 'E4', 'G4', 'B4'],
+                    ['A3', 'C4', 'E4', 'G4'],
+                    ['F3', 'A3', 'C4', 'E4'],
+                    ['G3', 'B3', 'D4', 'F4']
+                ];
+                let step = 0;
+                ambientLoop = new Tone.Loop((time) => {
+                    ambientSynth.triggerAttackRelease(chords[step % chords.length], '2n', time);
+                    step++;
+                }, '1m');
+            }
+        }
+
+        function playSFX(type) {
+            if (!gameState.sfxEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                if (type === 'click') {
+                    sfxSynth.triggerAttackRelease('E5', '32n');
+                } else if (type === 'success') {
+                    sfxSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n');
+                } else if (type === 'warn') {
+                    sfxSynth.triggerAttackRelease(['D4', 'F4'], '8n');
+                }
+            } catch (e) {
+                // Ciche obsłużenie ograniczeń autoodtwarzania przeglądarki
+            }
+        }
+
+        async function toggleMusic() {
+            try {
+                await Tone.start();
+                initAudio();
+                gameState.musicEnabled = !gameState.musicEnabled;
+                const iconOff = document.getElementById('icon-music-off');
+                const iconOn = document.getElementById('icon-music-on');
+                const label = document.getElementById('music-label');
+
+                if (gameState.musicEnabled) {
+                    Tone.Transport.start();
+                    ambientLoop.start(0);
+                    iconOff.classList.add('hidden');
+                    iconOn.classList.remove('hidden');
+                    label.textContent = 'Muzyka: WŁ';
+                } else {
+                    ambientLoop.stop();
+                    iconOff.classList.remove('hidden');
+                    iconOn.classList.add('hidden');
+                    label.textContent = 'Muzyka: WYŁ';
+                }
+            } catch (e) {
+                showModal('Informacja o dźwięku', 'Kliknij dowolny element na stronie, aby przeglądarka zezwoliła na uruchomienie dźwięku.');
+            }
+        }
+
+        function toggleSFX() {
+            gameState.sfxEnabled = !gameState.sfxEnabled;
+            document.getElementById('icon-sfx').textContent = gameState.sfxEnabled ? '🔊' : '🔈';
+            document.getElementById('sfx-label').textContent = gameState.sfxEnabled ? 'Dźwięki: WŁ' : 'Dźwięki: WYŁ';
+            if (gameState.sfxEnabled) playSFX('click');
+        }
+
+        // =========================================================================
+        // 6. TRYB CIEMNY I NAWIGACJA ZAKŁADEK
+        // =========================================================================
+        function toggleTheme() {
+            playSFX('click');
+            const html = document.documentElement;
+            gameState.darkMode = !gameState.darkMode;
+            if (gameState.darkMode) {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                document.getElementById('theme-icon').textContent = '☀️';
+            } else {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                document.getElementById('theme-icon').textContent = '🌙';
+            }
+        }
+
+        function switchTab(tabId) {
+            playSFX('click');
+            // Ukryj wszystkie sekcje
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            // Pokaż wybraną sekcję
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+
+            // Zaktualizuj style przycisków zakładek
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white', 'shadow-md');
+                btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200', 'border', 'border-slate-200', 'dark:border-slate-700');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200', 'border', 'border-slate-200', 'dark:border-slate-700');
+                activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-md');
+            }
+        }
+
+        // =========================================================================
+        // 7. RENDEROWANIE SCENARIUSZY I MECHANIKA ROZGRYWKI
+        // =========================================================================
+        let currentScenario = null;
+
+        function renderScenariosGrid(filter = 'all') {
+            const grid = document.getElementById('scenarios-grid');
+            grid.innerHTML = '';
+
+            const filtered = filter === 'all'
+                ? scenariosData
+                : scenariosData.filter(s => s.category === filter);
+
+            document.getElementById('total-scenarios-count').textContent = scenariosData.length;
+
+            filtered.forEach(scen => {
+                const isCompleted = gameState.completedScenarios.includes(scen.id);
+                const card = document.createElement('div');
+                card.className = `game-card bg-white dark:bg-slate-900 rounded-2xl p-5 border ${isCompleted ? 'border-emerald-400/70 dark:border-emerald-700' : 'border-slate-200 dark:border-slate-800'} shadow-sm flex flex-col justify-between`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                ${scen.categoryLabel}
+                            </span>
+                            ${isCompleted ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">✅ Ukończono</span>' : ''}
+                        </div>
+                        <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white mb-2">${scen.title}</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">${scen.shortDesc}</p>
+                    </div>
+                    <button onclick="openScenario('${scen.id}')" class="w-full py-2.5 px-4 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-brand-700 dark:text-brand-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                        <span>${isCompleted ? 'Zagraj ponownie' : 'Podejmij wyzwanie'}</span>
+                        <span>→</span>
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterScenarios(category) {
+            playSFX('click');
+            document.querySelectorAll('.scenario-filter').forEach(btn => {
+                btn.classList.remove('bg-slate-800', 'text-white', 'dark:bg-slate-200', 'dark:text-slate-900');
+                btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+            });
+            event.target.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+            event.target.classList.add('bg-slate-800', 'text-white', 'dark:bg-slate-200', 'dark:text-slate-900');
+            renderScenariosGrid(category);
+        }
+
+        function startRandomScenario() {
+            const uncompleted = scenariosData.filter(s => !gameState.completedScenarios.includes(s.id));
+            const pool = uncompleted.length > 0 ? uncompleted : scenariosData;
+            const randomScen = pool[Math.floor(Math.random() * pool.length)];
+            openScenario(randomScen.id);
+        }
+
+        function openScenario(id) {
+            playSFX('click');
+            currentScenario = scenariosData.find(s => s.id === id);
+            if (!currentScenario) return;
+
+            document.getElementById('game-intro').classList.add('hidden');
+            document.getElementById('scenarios-grid').classList.add('hidden');
+            document.getElementById('mentor-feedback-box').classList.add('hidden');
+
+            const box = document.getElementById('active-scenario-box');
+            box.classList.remove('hidden');
+
+            document.getElementById('active-category-badge').textContent = currentScenario.categoryLabel;
+            document.getElementById('active-title').textContent = currentScenario.title;
+            document.getElementById('active-description').textContent = currentScenario.description;
+
+            const optionsContainer = document.getElementById('active-options');
+            optionsContainer.innerHTML = '';
+
+            currentScenario.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-choice w-full text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand-500 hover:bg-brand-50/40 dark:hover:bg-slate-700/80 transition flex items-start gap-3';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${String.fromCharCode(65 + idx)}</span>
+                    <span class="text-sm text-slate-800 dark:text-slate-100 font-medium leading-relaxed">${opt.text}</span>
+                `;
+                btn.onclick = () => selectOption(idx);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(optionIndex) {
+            const option = currentScenario.options[optionIndex];
+            const isPositive = (option.delta.wellbeing + option.delta.image + option.delta.relations + option.delta.skills) > 0;
+            playSFX(isPositive ? 'success' : 'warn');
+
+            // Zablokuj ponowne klikanie opcji
+            document.querySelectorAll('.option-choice').forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                if (idx === optionIndex) {
+                    btn.classList.remove('opacity-60');
+                    btn.classList.add('ring-2', isPositive ? 'ring-emerald-500' : 'ring-amber-500');
+                }
+            });
+
+            // Aktualizacja statystyk (w zakresie 0 - 100)
+            gameState.wellbeing = Math.min(100, Math.max(0, gameState.wellbeing + option.delta.wellbeing));
+            gameState.image = Math.min(100, Math.max(0, gameState.image + option.delta.image));
+            gameState.relations = Math.min(100, Math.max(0, gameState.relations + option.delta.relations));
+            gameState.skills = Math.min(100, Math.max(0, gameState.skills + option.delta.skills));
+
+            if (!gameState.completedScenarios.includes(currentScenario.id)) {
+                gameState.completedScenarios.push(currentScenario.id);
+            }
+
+            updateStatsUI();
+
+            // Wyświetl analizę mentora
+            const feedbackBox = document.getElementById('mentor-feedback-box');
+            feedbackBox.classList.remove('hidden');
+            document.getElementById('feedback-headline').textContent = isPositive
+                ? 'Świetny kierunek! Analiza Mentora i Specjalisty PR:'
+                : 'Warto przemyśleć tę strategię – Analiza Mentora:';
+            document.getElementById('feedback-text').textContent = option.feedback;
+
+            // Pigułki zmian statystyk
+            const deltaContainer = document.getElementById('feedback-stats-delta');
+            deltaContainer.innerHTML = '';
+            const statsMap = [
+                { key: 'wellbeing', label: '🌿 Dobrostan' },
+                { key: 'image', label: '✨ Wizerunek' },
+                { key: 'relations', label: '🤝 Relacje' },
+                { key: 'skills', label: '🎓 Kompetencje' }
+            ];
+            statsMap.forEach(st => {
+                const val = option.delta[st.key];
+                if (val !== 0) {
+                    const badge = document.createElement('span');
+                    badge.className = `px-2.5 py-1 rounded-lg text-xs font-bold ${val > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300'}`;
+                    badge.textContent = `${st.label}: ${val > 0 ? '+' : ''}${val}`;
+                    deltaContainer.appendChild(badge);
+                }
+            });
+
+            // Linki edukacyjne powiązane z decyzją
+            const resContainer = document.getElementById('feedback-resources');
+            resContainer.innerHTML = '';
+            option.resources.forEach(res => {
+                const link = document.createElement('a');
+                link.href = res.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.className = 'block p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline';
+                link.textContent = `🔗 ${res.name} ↗`;
+                resContainer.appendChild(link);
+            });
+        }
+
+        function closeScenario() {
+            playSFX('click');
+            document.getElementById('active-scenario-box').classList.add('hidden');
+            document.getElementById('game-intro').classList.remove('hidden');
+            document.getElementById('scenarios-grid').classList.remove('hidden');
+            renderScenariosGrid();
+        }
+
+        function updateStatsUI() {
+            document.getElementById('stat-wellbeing-val').textContent = `${gameState.wellbeing}/100`;
+            document.getElementById('stat-wellbeing-bar').style.width = `${gameState.wellbeing}%`;
+
+            document.getElementById('stat-image-val').textContent = `${gameState.image}/100`;
+            document.getElementById('stat-image-bar').style.width = `${gameState.image}%`;
+
+            document.getElementById('stat-relations-val').textContent = `${gameState.relations}/100`;
+            document.getElementById('stat-relations-bar').style.width = `${gameState.relations}%`;
+
+            document.getElementById('stat-skills-val').textContent = `${gameState.skills}/100`;
+            document.getElementById('stat-skills-bar').style.width = `${gameState.skills}%`;
+
+            document.getElementById('completed-count').textContent = gameState.completedScenarios.length;
+
+            // Aktualizacja rangi gracza
+            const avg = (gameState.wellbeing + gameState.image + gameState.relations + gameState.skills) / 4;
+            let rank = 'Poszukiwacz Kierunku';
+            if (avg >= 75) rank = 'Ambasador Dobrostanu i Marki';
+            else if (avg >= 60) rank = 'Świadomy Lider Relacji';
+            else if (avg >= 48) rank = 'Budowniczy Kompetencji';
+            document.getElementById('player-rank').textContent = rank;
+        }
+
+        // =========================================================================
+        // 8. RENDEROWANIE BAZY KURSÓW I DOFINANSOWAŃ
+        // =========================================================================
+        function renderResourcesList() {
+            const query = document.getElementById('resource-search').value.toLowerCase();
+            const cat = document.getElementById('resource-category-filter').value;
+            const container = document.getElementById('resources-list');
+            container.innerHTML = '';
+
+            const filtered = officialResourcesData.filter(item => {
+                const matchesCat = cat === 'all' || item.category === cat;
+                const matchesQuery = item.title.toLowerCase().includes(query) ||
+                                     item.org.toLowerCase().includes(query) ||
+                                     item.desc.toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-sm text-slate-500 col-span-2">Brak wyników dla podanego zapytania. Spróbuj wpisać inne słowo kluczowe.</p>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                const badgeMap = {
+                    kursy: { label: 'Darmowy Kurs', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300' },
+                    dofinansowania: { label: 'Dofinansowania / Praca', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300' },
+                    publikacje: { label: 'Darmowe Publikacje', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300' }
+                };
+                const badge = badgeMap[item.category];
+
+                const card = document.createElement('div');
+                card.className = 'p-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${badge.cls}">${badge.label}</span>
+                            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-right">${item.org}</span>
+                        </div>
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white mb-1.5">${item.title}</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">${item.desc}</p>
+                    </div>
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
+                        Otwórz oficjalną stronę instytucji ↗
+                    </a>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterResources() {
+            renderResourcesList();
+        }
+
+        // =========================================================================
+        // 9. RENDEROWANIE I EWALUACJA AUTODIAGNOZY
+        // =========================================================================
+        function renderSelfTest() {
+            const container = document.getElementById('quiz-questions');
+            container.innerHTML = '';
+            selfTestQuestions.forEach((item, qIdx) => {
+                const block = document.createElement('div');
+                block.className = 'mb-5 last:mb-0';
+                block.innerHTML = `<p class="font-bold text-sm text-slate-800 dark:text-slate-100 mb-2">${item.q}</p>`;
+                const optsDiv = document.createElement('div');
+                optsDiv.className = 'space-y-2';
+                item.options.forEach((opt, oIdx) => {
+                    optsDiv.innerHTML += `
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-indigo-400 text-xs sm:text-sm">
+                            <input type="radio" name="q_${qIdx}" value="${opt.score}" class="accent-indigo-600">
+                            <span>${opt.text}</span>
+                        </label>
+                    `;
+                });
+                block.appendChild(optsDiv);
+                container.appendChild(block);
+            });
+        }
+
+        function evaluateSelfTest() {
+            let total = 0;
+            let answered = 0;
+            selfTestQuestions.forEach((_, qIdx) => {
+                const selected = document.querySelector(`input[name="q_${qIdx}"]:checked`);
+                if (selected) {
+                    total += parseInt(selected.value, 10);
+                    answered++;
+                }
+            });
+
+            if (answered < selfTestQuestions.length) {
+                playSFX('warn');
+                showModal('Uzupełnij odpowiedzi', 'Proszę odpowiedzieć na wszystkie 3 pytania, aby otrzymać spersonalizowane wskazówki.');
+                return;
+            }
+
+            playSFX('success');
+            const resBox = document.getElementById('quiz-result');
+            const title = document.getElementById('quiz-result-title');
+            const desc = document.getElementById('quiz-result-desc');
+            const tips = document.getElementById('quiz-result-tips');
+
+            resBox.classList.remove('hidden');
+
+            if (total >= 8) {
+                title.textContent = 'Wysoki poziom zasobów i gotowości do rozwoju! 🌟';
+                desc.textContent = 'Twoja energia, otwartość na ludzi i chęć nauki są na bardzo dobrym poziomie. To idealny moment na budowanie marki osobistej, mentoring lub nowe wyzwania zawodowe.';
+                tips.innerHTML = '<strong>Rekomendowany krok:</strong> Sprawdź zakładkę <em>Darmowe Kursy i Dofinansowania</em> (np. Akademia PARP) oraz rozważ wolontariat w Korpusie Solidarności, aby dzielić się swoją energią z innymi.';
+            } else if (total >= 5) {
+                title.textContent = 'Potrzebujesz regeneracji i uporządkowania planu 🧭';
+                desc.textContent = 'Radzisz sobie z codziennością, ale możesz odczuwać zmęczenie lub brak jasnego kierunku. Małe kroki przyniosą teraz najlepsze rezultaty.';
+                tips.innerHTML = '<strong>Rekomendowany krok:</strong> Zacznij od odpoczynku i wyznaczenia jednego małego celu na ten tydzień. Skorzystaj z bezpłatnego Narzędzia Badania Kompetencji (NBK) na portalu psz.praca.gov.pl.';
+            } else {
+                title.textContent = 'Czas zadbać o siebie i sięgnąć po wsparcie ❤️';
+                desc.textContent = 'Twoje odpowiedzi wskazują na duże przeciążenie, spadek motywacji lub izolację. Pamiętaj, że nie musisz dźwigać tego w samotności.';
+                tips.innerHTML = '<strong>Rekomendowany krok:</strong> Przejdź do zakładki <em>Wsparcie Psychiczne</em>. Bezpłatna rozmowa z psychologiem pod numerem <strong>800 70 2222</strong> (Centrum Wsparcia) pomoże Ci odzyskać spokój i poczucie sprawczości.';
+            }
+        }
+
+        // =========================================================================
+        // 10. NIESTANDARDOWY MODAL (BEZ ALERT()) I INICJALIZACJA
+        // =========================================================================
+        function showModal(title, body) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').textContent = body;
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        window.onload = function () {
+            // Automatyczne wykrycie preferencji trybu ciemnego systemu
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                toggleTheme();
+            }
+            renderScenariosGrid();
+            renderResourcesList();
+            renderSelfTest();
+            updateStatsUI();
+        };
+    </script>
+</body>
+</html>
